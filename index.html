@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feedback Widget</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+    body {
+      font-family: Arial, sans-serif;
+      background: #EAEAEA;
+      padding: 40px 16px;
+    }
+ 
+    .fb {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+ 
+    .fb-card {
+      background: #ffffff;
+      border: 1px solid #e0e0e0;
+      border-radius: 12px;
+      padding: 24px;
+    }
+ 
+    .fb-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #111;
+      margin-bottom: 16px;
+    }
+ 
+    /* Botões de votação */
+    .vote-row {
+      display: flex;
+      gap: 10px;
+    }
+ 
+    .vote-btn {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      background: transparent;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      color: #555;
+      transition: all 0.15s ease;
+    }
+ 
+    .vote-btn:hover {
+      background: #f5f5f5;
+      color: #111;
+    }
+ 
+    .vote-btn.active-yes {
+      background: #e8f5e9;
+      color: #2e7d32;
+      border-color: #a5d6a7;
+    }
+ 
+    .vote-btn.active-no {
+      background: #fdecea;
+      color: #c62828;
+      border-color: #ef9a9a;
+    }
+ 
+    /* Seções que aparecem dinamicamente */
+    .section {
+      margin-top: 20px;
+      animation: fadeIn 0.2s ease;
+    }
+ 
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+ 
+    .section-label {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 10px;
+    }
+ 
+    .divider {
+      height: 1px;
+      background: #eeeeee;
+      margin-bottom: 20px;
+    }
+ 
+    /* Opções de motivo */
+    .motivos-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+ 
+    .motivo-opt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #e0e0e0;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      font-size: 14px;
+      color: #333;
+      user-select: none;
+    }
+ 
+    .motivo-opt:hover {
+      border-color: #bbb;
+      background: #fafafa;
+    }
+ 
+    .motivo-opt.selected {
+      border-color: #90caf9;
+      background: #e3f2fd;
+      color: #1565c0;
+    }
+ 
+    .check-circle {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1.5px solid #bbb;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.12s;
+    }
+ 
+    .motivo-opt.selected .check-circle {
+      background: #1565c0;
+      border-color: #1565c0;
+    }
+ 
+    .check-inner {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: white;
+      display: none;
+    }
+ 
+    .motivo-opt.selected .check-inner {
+      display: block;
+    }
+ 
+    /* Textareas */
+    textarea {
+      width: 100%;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: Arial, sans-serif;
+      color: #333;
+      background: #fff;
+      resize: vertical;
+      min-height: 80px;
+      transition: border-color 0.12s;
+      outline: none;
+    }
+ 
+    textarea:focus {
+      border-color: #90caf9;
+    }
+ 
+    textarea::placeholder {
+      color: #aaa;
+    }
+ 
+    /* Botão de envio */
+    .send-btn {
+      margin-top: 16px;
+      width: 100%;
+      padding: 11px;
+      border-radius: 8px;
+      border: none;
+      background: #111;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+ 
+    .send-btn:hover { opacity: 0.85; }
+ 
+    .send-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+ 
+    /* Confirmação */
+    .status-ok {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #e8f5e9;
+      color: #2e7d32;
+      font-size: 14px;
+      text-align: center;
+      animation: fadeIn 0.2s ease;
+    }
+  </style>
+</head>
+<body>
+ 
+<div class="fb">
+  <div class="fb-card" id="fb-main">
+ 
+    <p class="fb-title">Esse conteúdo te ajudou?</p>
+ 
+    <div class="vote-row">
+      <button class="vote-btn" id="btn-yes" onclick="votar(true)">
+        👍 Sim, ajudou!
+      </button>
+      <button class="vote-btn" id="btn-no" onclick="votar(false)">
+        👎 Não ajudou :(
+      </button>
+    </div>
+ 
+    <!-- Motivos (só aparece se votou NÃO) -->
+    <div id="motivos-section" class="section" style="display:none">
+      <div class="divider"></div>
+      <p class="section-label">O que podemos melhorar?</p>
+      <div class="motivos-grid">
+        <div class="motivo-opt" id="opt-desatualizada" onclick="selecionarMotivo(this, 'desatualizada')">
+          <div class="check-circle"><div class="check-inner"></div></div>
+          Página desatualizada
+        </div>
+        <div class="motivo-opt" id="opt-pouco_clara" onclick="selecionarMotivo(this, 'pouco_clara')">
+          <div class="check-circle"><div class="check-inner"></div></div>
+          Informação pouco clara
+        </div>
+        <div class="motivo-opt" id="opt-outros" onclick="selecionarMotivo(this, 'outros')">
+          <div class="check-circle"><div class="check-inner"></div></div>
+          Outro motivo
+        </div>
+      </div>
+      <div id="outros-texto" style="display:none; margin-top:10px;">
+        <textarea id="detalhe" placeholder="Explique melhor..."></textarea>
+      </div>
+    </div>
+ 
+    <!-- Comentário opcional (aparece após qualquer voto) -->
+    <div id="comentario-section" class="section" style="display:none">
+      <div class="divider"></div>
+      <p class="section-label">Comentário adicional <span style="color:#aaa">(opcional)</span></p>
+      <textarea id="comentario" placeholder="Conte mais sobre sua experiência..."></textarea>
+    </div>
+ 
+    <!-- Botão de envio -->
+    <div id="enviar-section" style="display:none">
+      <button class="send-btn" id="send-btn" onclick="enviar();">Enviar feedback</button>
+    </div>
+ 
+  </div>
+ 
+  <div id="status" style="display:none" class="status-ok">
+    ✅ Obrigado pelo seu feedback!
+  </div>
+</div>
+ 
+<script>
+  let ajudou = null;
+  let motivoAtual = null;
+ 
+  // Pega o identificador da página a partir do parâmetro ?pagina= na URL.
+  // Esse parâmetro é definido individualmente em cada embed "Por URL" no Google Sites,
+  // já que window.location.href dentro do iframe sempre aponta para o próprio arquivo,
+  // nunca para a página do Google Sites que o contém.
+  function getPaginaAtual() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('pagina') || 'não identificada';
+  }
+ 
+  function votar(valor) {
+    ajudou = valor;
+ 
+    document.getElementById('btn-yes').className = 'vote-btn' + (valor ? ' active-yes' : '');
+    document.getElementById('btn-no').className  = 'vote-btn' + (!valor ? ' active-no' : '');
+ 
+    document.getElementById('motivos-section').style.display  = valor ? 'none' : 'block';
+    document.getElementById('comentario-section').style.display = 'block';
+    document.getElementById('enviar-section').style.display     = 'block';
+ 
+    if (valor) {
+      motivoAtual = null;
+      document.querySelectorAll('.motivo-opt').forEach(el => el.classList.remove('selected'));
+      document.getElementById('outros-texto').style.display = 'none';
+    }
+  }
+ 
+  function selecionarMotivo(el, valor) {
+    motivoAtual = valor;
+    document.querySelectorAll('.motivo-opt').forEach(e => e.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('outros-texto').style.display = valor === 'outros' ? 'block' : 'none';
+  }
+ 
+  function enviar() {
+    if (ajudou === null) return;
+ 
+    const btn = document.getElementById('send-btn');
+    btn.disabled = true;
+    btn.textContent = 'Enviando...';
+ 
+    const dados = {
+      pagina:     getPaginaAtual(),
+      ajudou:     ajudou,
+      motivo:     motivoAtual || '',
+      detalhe:    document.getElementById('detalhe').value,
+      comentario: document.getElementById('comentario').value
+    };
+ 
+    fetch("https://script.google.com/macros/s/AKfycbxJ076G0dKbGx2bw3_k-MGEpIOTvWTwym5esuJBepyH_C2xHrIqeAnESrD3GRT9dNIJ/exec", {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(dados)
+    })
+    .then(res => res.text())
+    .then(resposta => console.log('Enviado:', resposta))
+    .catch(err => console.error('Erro ao enviar:', err));
+ 
+    setTimeout(() => {
+      document.getElementById('fb-main').style.display = 'none';
+      document.getElementById('status').style.display  = 'block';
+    }, 400);
+  }
+</script>
+ 
+</body>
+</html>
