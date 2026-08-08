@@ -32,6 +32,32 @@
       margin-bottom: 16px;
     }
  
+    /* Campo de nome da página */
+    .pagina-input {
+      width: 100%;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: Arial, sans-serif;
+      color: #333;
+      background: #fff;
+      outline: none;
+      transition: border-color 0.12s;
+    }
+ 
+    .pagina-input:focus {
+      border-color: #90caf9;
+    }
+ 
+    .pagina-input::placeholder {
+      color: #aaa;
+    }
+ 
+    .pagina-input.erro {
+      border-color: #ef9a9a;
+    }
+ 
     /* Botões de votação */
     .vote-row {
       display: flex;
@@ -220,6 +246,11 @@
 <div class="fb">
   <div class="fb-card" id="fb-main">
  
+    <p class="fb-title">Qual página você está avaliando?</p>
+    <input type="text" id="pagina-input" class="pagina-input">
+ 
+    <div class="divider" style="margin-top:20px;"></div>
+ 
     <p class="fb-title">Esse conteúdo te ajudou?</p>
  
     <div class="vote-row">
@@ -277,14 +308,19 @@
   let ajudou = null;
   let motivoAtual = null;
  
-  // Pega o identificador da página a partir do parâmetro ?pagina= na URL.
-  // Esse parâmetro é definido individualmente em cada embed "Por URL" no Google Sites,
-  // já que window.location.href dentro do iframe sempre aponta para o próprio arquivo,
-  // nunca para a página do Google Sites que o contém.
-  function getPaginaAtual() {
+  window.addEventListener('DOMContentLoaded', function() {
+    const paginaInput = document.getElementById('pagina-input');
+
+    // Se a URL já tiver um ?pagina= (de alguma configuração antiga do embed),
+    // pré-preenche o campo — a pessoa ainda pode editar livremente.
     const params = new URLSearchParams(window.location.search);
-    return params.get('pagina') || 'não identificada';
-  }
+    const doParametro = params.get('pagina');
+    if (doParametro) paginaInput.value = doParametro;
+
+    paginaInput.addEventListener('input', function() {
+      this.classList.remove('erro');
+    });
+  });
  
   function votar(valor) {
     ajudou = valor;
@@ -313,12 +349,23 @@
   function enviar() {
     if (ajudou === null) return;
  
+    const paginaInput = document.getElementById('pagina-input');
+    const paginaValor = paginaInput.value.trim();
+ 
+    if (!paginaValor) {
+      paginaInput.classList.add('erro');
+      paginaInput.placeholder = 'Preencha o nome da página antes de enviar';
+      paginaInput.focus();
+      return;
+    }
+    paginaInput.classList.remove('erro');
+ 
     const btn = document.getElementById('send-btn');
     btn.disabled = true;
     btn.textContent = 'Enviando...';
  
     const dados = {
-      pagina:     getPaginaAtual(),
+      pagina:     paginaValor,
       ajudou:     ajudou,
       motivo:     motivoAtual || '',
       detalhe:    document.getElementById('detalhe').value,
